@@ -1,0 +1,76 @@
+// Self-tests written in C3L v2.0. They run in the automated suite and from the in-app Diagnostics & Studio panels.
+module selftest
+use core
+use resonance
+use effects
+use isomers
+use reactions
+use spectroscopy
+
+test "names, formulas and SMILES resolve to the same structure" {
+  expect same(resolve("acetone"), smiles("CC(C)=O"))
+  expect same(resolve("propan-2-one"), resolve("acetone"))
+  expect same(resolve("CH3COCH3"), resolve("dimethyl ketone"))
+  expect same(resolve("(CH3)3COH"), resolve("tert-butanol"))
+  expect same(resolve("C₂H₅OH"), resolve("grain alcohol"))
+  expect formula(resolve("aspirin")) == "C9H8O4"
+  expect formula(resolve("caffeine")) == "C8H10N4O2"
+  expect formula(resolve("phenylboronic acid")) == "C6H7BO2"
+  expect formula(resolve("coronene")) == "C24H12"
+}
+test "charged species" {
+  expect net_charge(resolve("NO3-")) == 0 - 1
+  expect net_charge(resolve("SO4 2-")) == 0 - 2
+  expect net_charge(resolve("tert-butyl cation")) == 1
+  expect same(resolve("CH2=CH-CH2+"), resolve("allyl cation"))
+  expect same(resolve("CH3COO-"), resolve("acetate"))
+  expect any(a in atoms(resolve("benzyl radical")) where radical(a) == 1)
+}
+test "isomer counts and axial chirality" {
+  expect isomer_count("C4H10") == 2
+  expect isomer_count("C5H12") == 3
+  expect isomer_count("C4H10O") == 7
+  expect "2-methylpropan-2-ol" in isomer_names("C4H10O")
+  expect stereo_count("butan-2-ol") == 2
+  expect stereo_count("2,3-dichlorobutane") == 3
+  expect stereo_count("penta-2,3-diene") == 2
+}
+test "resonance keeps atoms and charge" {
+  expect resonance_count("benzene") == 2
+  expect resonance_count("ethane") == 1
+  expect all(m in contributors("acetate") : net_charge(m) == 0 - 1)
+  expect all(m in contributors("benzyl cation") : formula(m) == "C7H7+")
+}
+test "electron effects" {
+  expect compare(["methyl cation", "tert-butyl cation", "ethyl cation"])[0] == "tert-butyl cation"
+  expect compare(["ethanol", "phenol", "acetic acid"])[0] == "acetic acid"
+  expect rejects(["ethanol", "tert-butyl cation"]) == "unrelated"
+}
+test "C3L v2.0 functional operators, SMARTS, SELFIES, InChI and Hückel MO" {
+  expect (smiles("c1ccccc1") |> atoms |> len) == 6
+  expect (let x = 3, y = 4 in x ** 2 + y ** 2) == 25
+  expect (case "N" { "C" => 4, "N" => 3, _ => 1 }) == 3
+  expect sum(k in 1..5 : k) == 15
+  expect matches_smarts(resolve("aspirin"), "[CX3](=O)[OX2H1]")
+  expect count_smarts(resolve("citric acid"), "[CX3](=O)[OX2H1]") == 3
+  expect same(resolve(to_selfies(resolve("caffeine"))), resolve("caffeine"))
+  expect same(resolve(to_inchi(resolve("aspirin"))), resolve("aspirin"))
+  expect round(huckel_de(resolve("benzene")), 2) == 2
+  expect round(exact_mass(smiles("[13CH4]")) - exact_mass(smiles("C")), 3) == 1.003
+}
+test "C3L v2.0 tautomers, reactions and formal rule verification" {
+  expect tautomer_count("CC(=O)C") == 2
+  expect reaction_count("CBr", "[OH-]") >= 1
+  expect verify_c3l()
+}
+test "C3L v2.1 spectroscopy, symmetry NMR, retrosynthesis and shorthand" {
+  expect same(resolve("EtOAc"), resolve("ethyl ethanoate"))
+  expect same(resolve("tBuOH"), resolve("tert-butanol"))
+  expect same(resolve("MeCN"), resolve("acetonitrile"))
+  expect c13_signals("benzene") == 1
+  expect c13_signals("p-xylene") == 3
+  expect h1_signals("ethanol") == 3
+  expect h1_signals("ethane") == 1
+  expect ir_band_count("aspirin") >= 4
+  expect retrosyn_count("aspirin") >= 1
+}

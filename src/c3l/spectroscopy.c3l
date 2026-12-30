@@ -1,0 +1,179 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   C3L v2.1 Spectroscopy & Retrosynthesis Module.
+   Declarative FT-IR vibrational bands, ¹³C / ¹H NMR shift tables, and strategic
+   C–C / C–X retrosynthetic disconnections — all compile-time SMARTS verified.
+   ───────────────────────────────────────────────────────────────────────────── */
+module spectroscopy
+use core
+
+/* ── Characteristic FT-IR Vibrational Modes (4000–500 cm⁻¹) ── */
+spectrum "Alcohol O–H stretch" {
+  smarts: "[OX2H1][CX4]", freq: 3360, range: [3200, 3550],
+  intensity: "strong", width: 95, mode: "ν(O–H) H-bonded broad"
+}
+spectrum "Phenol O–H stretch" {
+  smarts: "[OX2H1][c]", freq: 3410, range: [3250, 3580],
+  intensity: "strong", width: 85, mode: "ν(ArO–H) broad"
+}
+spectrum "Carboxylic acid O–H stretch" {
+  smarts: "[CX3](=O)[OX2H1]", freq: 2980, range: [2500, 3300],
+  intensity: "strong", width: 180, mode: "ν(COO–H) dimer very broad"
+}
+spectrum "Primary amine N–H stretch" {
+  smarts: "[NX3;H2]", freq: 3380, range: [3300, 3480],
+  intensity: "medium", width: 45, mode: "ν_as/s(NH2) doublet"
+}
+spectrum "Secondary amine / amide N–H stretch" {
+  smarts: "[NX3;H1]", freq: 3315, range: [3250, 3400],
+  intensity: "medium", width: 42, mode: "ν(N–H)"
+}
+spectrum "Terminal alkyne ≡C–H stretch" {
+  smarts: "[CX2]#[CX2H1]", freq: 3300, range: [3270, 3330],
+  intensity: "strong", width: 18, mode: "ν(≡C–H) sharp"
+}
+spectrum "Aromatic / alkene =C–H stretch" {
+  smarts: "[c,CX3;h1,h2]", freq: 3060, range: [3010, 3100],
+  intensity: "weak", width: 30, mode: "ν(sp2 C–H)"
+}
+spectrum "Aliphatic sp3 C–H stretch" {
+  smarts: "[CX4;h1,h2,h3]", freq: 2935, range: [2850, 2980],
+  intensity: "medium", width: 40, mode: "ν(sp3 C–H)"
+}
+spectrum "Aldehyde Fermi C–H doublet" {
+  smarts: "[CX3H1](=O)[#6,#1]", freq: 2730, range: [2690, 2830],
+  intensity: "weak", width: 28, mode: "ν(O=C–H) Fermi doublet"
+}
+spectrum "Nitrile C≡N stretch" {
+  smarts: "[NX1]#[CX2]", freq: 2245, range: [2210, 2260],
+  intensity: "medium", width: 16, mode: "ν(C≡N) sharp"
+}
+spectrum "Alkyne C≡C stretch" {
+  smarts: "[#6]#[#6]", freq: 2140, range: [2100, 2260],
+  intensity: "weak", width: 18, mode: "ν(C≡C)"
+}
+spectrum "Acyl halide C=O stretch" {
+  smarts: "[CX3](=[OX1])[F,Cl,Br,I]", freq: 1800, range: [1770, 1815],
+  intensity: "strong", width: 22, mode: "ν(C=O) acyl halide"
+}
+spectrum "Carboxylic ester C=O stretch" {
+  smarts: "[#6][CX3](=O)[OX2H0][#6]", freq: 1740, range: [1730, 1755],
+  intensity: "strong", width: 24, mode: "ν(C=O) ester"
+}
+spectrum "Aldehyde C=O stretch" {
+  smarts: "[CX3H1](=O)[#6,#1]", freq: 1726, range: [1720, 1740],
+  intensity: "strong", width: 22, mode: "ν(C=O) aldehyde"
+}
+spectrum "Ketone C=O stretch" {
+  smarts: "[#6][CX3](=O)[#6]", freq: 1715, range: [1705, 1725],
+  intensity: "strong", width: 24, mode: "ν(C=O) ketone"
+}
+spectrum "Carboxylic acid C=O stretch" {
+  smarts: "[CX3](=O)[OX2H1]", freq: 1710, range: [1700, 1725],
+  intensity: "strong", width: 26, mode: "ν(C=O) carboxylic acid"
+}
+spectrum "Amide I C=O stretch" {
+  smarts: "[NX3][CX3](=[OX1])", freq: 1665, range: [1640, 1690],
+  intensity: "strong", width: 28, mode: "ν(C=O) amide I"
+}
+spectrum "Alkene C=C stretch" {
+  smarts: "[CX3]=[CX3]", freq: 1645, range: [1620, 1680],
+  intensity: "medium", width: 22, mode: "ν(C=C)"
+}
+spectrum "Aromatic ring C=C stretch" {
+  smarts: "[c]:[c]", freq: 1595, range: [1480, 1615],
+  intensity: "medium", width: 24, mode: "ν(C=C) aromatic skeletal"
+}
+spectrum "Nitro asymmetric N–O stretch" {
+  smarts: "[NX3+](=O)[O-]", freq: 1530, range: [1510, 1560],
+  intensity: "strong", width: 24, mode: "ν_as(NO2)"
+}
+spectrum "Nitro symmetric N–O stretch" {
+  smarts: "[NX3+](=O)[O-]", freq: 1350, range: [1330, 1370],
+  intensity: "strong", width: 22, mode: "ν_s(NO2)"
+}
+spectrum "Sulfonyl S=O stretch" {
+  smarts: "[SX4](=[OX1])(=[OX1])", freq: 1335, range: [1300, 1360],
+  intensity: "strong", width: 24, mode: "ν_as(SO2)"
+}
+spectrum "Acyl / ester C–O stretch" {
+  smarts: "[CX3](=O)[OX2]", freq: 1235, range: [1180, 1280],
+  intensity: "strong", width: 28, mode: "ν(C–O) acyl"
+}
+spectrum "Alcohol / ether C–O stretch" {
+  smarts: "[CX4][OX2]", freq: 1095, range: [1040, 1150],
+  intensity: "strong", width: 30, mode: "ν(C–O)"
+}
+spectrum "C–F stretch" {
+  smarts: "[#6][F]", freq: 1185, range: [1000, 1350],
+  intensity: "strong", width: 26, mode: "ν(C–F)"
+}
+spectrum "C–Cl stretch" {
+  smarts: "[#6][Cl]", freq: 735, range: [650, 800],
+  intensity: "medium", width: 26, mode: "ν(C–Cl)"
+}
+spectrum "C–Br stretch" {
+  smarts: "[#6][Br]", freq: 610, range: [550, 660],
+  intensity: "medium", width: 26, mode: "ν(C–Br)"
+}
+
+/* ── Strategic Retrosynthetic Disconnection Transforms ── */
+retrosyn "Fischer / Steglich Ester Disconnection" {
+  smarts: "[#6][CX3](=O)[OX2H0][#6]",
+  reaction_class: "Acyl C–O disconnection",
+  reagents: "EDC·HCl / DMAP or H₂SO₄ cat.",
+  synthons: "Acylium [R–C⁺=O] + Alkoxide [R'O⁻]"
+}
+retrosyn "Amide / Peptide Coupling Disconnection" {
+  smarts: "[#6][CX3](=[OX1])[NX3;H1,H0][#6]",
+  reaction_class: "Acyl C–N disconnection",
+  reagents: "HATU / DIPEA or SOCl₂ then R'NH₂",
+  synthons: "Acylium [R–C⁺=O] + Amine [HNR'R'']"
+}
+retrosyn "Suzuki–Miyaura Biaryl Cross-Coupling" {
+  smarts: "[c]!@[c]",
+  reaction_class: "sp2–sp2 C–C cross-coupling",
+  reagents: "Pd(PPh₃)₄, K₂CO₃, Ar–B(OH)₂ + Ar'–Br",
+  synthons: "Aryl anion [Ar⁻] + Aryl cation [Ar'⁺]"
+}
+retrosyn "Sonogashira Aryl-Alkyne Cross-Coupling" {
+  smarts: "[c]!@[CX2]#[CX2]",
+  reaction_class: "sp2–sp C–C cross-coupling",
+  reagents: "PdCl₂(PPh₃)₂, CuI, Et₃N",
+  synthons: "Aryl halide [Ar–I] + Terminal alkyne [HC≡CR]"
+}
+retrosyn "Heck Vinylation Disconnection" {
+  smarts: "[c]!@[CX3]=[CX3]",
+  reaction_class: "sp2–sp2 Heck C–C coupling",
+  reagents: "Pd(OAc)₂, P(o-tol)₃, Et₃N",
+  synthons: "Aryl halide [Ar–Br] + Alkene [H₂C=CHR]"
+}
+retrosyn "Retro-Diels–Alder [4+2] Cycloreversion" {
+  smarts: "[CX4;r6]1[CX3;r6]=[CX3;r6][CX4;r6][CX4;r6][CX4;r6]1",
+  reaction_class: "Pericyclic [4+2] disconnection",
+  reagents: "Thermal Δ (concerted suprafacial [4+2])",
+  synthons: "Conjugated 1,3-diene (4π) + Dienophile (2π)"
+}
+retrosyn "Williamson Ether Synthesis Disconnection" {
+  smarts: "[CX4][OX2H0][#6;!$(C=O)]",
+  reaction_class: "SN2 C–O disconnection",
+  reagents: "NaH, THF then R–Br (primary/methyl)",
+  synthons: "Alkoxide/Phenoxide [RO⁻] + Primary Electrophile [R'⁺]"
+}
+retrosyn "Aldol / Claisen–Schmidt Condensation" {
+  smarts: "[CX3]=[CX3][CX3](=[OX1])[#6,#1]",
+  reaction_class: "C=C condensation disconnection",
+  reagents: "NaOH, EtOH/H₂O, Δ (-H₂O)",
+  synthons: "Enolate [R–CH⁻–C(=O)R'] + Aldehyde [R''–CH=O]"
+}
+retrosyn "Grignard / Organolithium Alcohol Addition" {
+  smarts: "[#6][CX4]([OX2H1])[#6]",
+  reaction_class: "Nucleophilic 1,2-carbonyl C–C disconnection",
+  reagents: "1. R–MgBr (THF, 0 °C)  2. NH₄Cl (aq)",
+  synthons: "Carbanion [R⁻] + Aldehyde/Ketone [R'–C(=O)R'']"
+}
+retrosyn "Reductive Amination Disconnection" {
+  smarts: "[CX4;h2,h1][NX3;H1,H0;!$(NC=O)][#6]",
+  reaction_class: "C–N reductive amination",
+  reagents: "NaBH(OAc)₃, AcOH, DCE",
+  synthons: "Carbonyl [R₂C=O] + Amine [HNR'₂]"
+}

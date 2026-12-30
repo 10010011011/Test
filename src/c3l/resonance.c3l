@@ -1,0 +1,99 @@
+// Resonance: curved-arrow rewrite rules + qualitative ranking.
+// A rule never creates or removes a sigma bond, an atom or a hydrogen: `push` only moves electrons
+// between lone pairs, radicals and the π part of bonds that already exist, so net charge is conserved by construction.
+module resonance
+use core
+
+settings "resonance" {
+  max_contributors: 40,          // reported limit (never silently truncated — the UI/tests see `limit`)
+  max_states: 8000,              // search bound (electron shifts examined)
+  max_extra_charged_atoms: 2,    // allow one extra charge-separated pair beyond the least-separated structure
+  max_abs_charge: 2               // N(2-) in azide; anything higher is rejected
+}
+
+// Orbital geometry. An sp2 atom that is already part of a ring π bond keeps its empty orbital / unpaired electron /
+// single lone pair in the ring plane, where it cannot overlap that π system (phenyl cation, phenyl radical,
+// phenyl anion, pyridine nitrogen). Such centres do not take part in these shifts.
+fn conjugating(c) = pi_bonds(c) == 0 or not in_ring(c)
+
+rule "π bond shifts to an electron-poor centre (allylic / benzylic cation)" in resonance {
+  match a:b~c
+  where vacant(c) and conjugating(c)
+  push  pi(a,b) -> bond(b,c)
+  note  "allylic shift"
+}
+rule "lone pair donated to an electron-poor neighbour" in resonance {
+  match d~c
+  where lone_pairs(d) > 0 and vacant(c) and (lone_pairs(d) > pi_bonds(d) or not in_ring(d))
+  push  lp(d) -> bond(d,c)
+  note  "lone-pair donation"
+}
+rule "lone pair pushed into an adjacent π bond (n→π: amide, enolate, carboxylate, aryl–X)" in resonance {
+  match d~a:b
+  where lone_pairs(d) > pi_bonds(d) and charge(d) <= 0
+  push  lp(d) -> bond(d,a); pi(a,b) -> lp(b)
+  note  "lone-pair donation into π"
+}
+rule "π bond conjugates into adjacent polar π acceptor (-NO2, -CHO, -CN, -COR)" in resonance {
+  match a:b-c:d
+  where en(d) - en(c) > 0.3 and charge(a) <= 0 and charge(d) >= 0 and not vacant(a)
+  push  pi(a,b) -> bond(b,c); pi(c,d) -> lp(d)
+  note  "π→π* conjugation (-M)"
+}
+rule "polar π bond opens toward the more electronegative atom" in resonance {
+  match a:b
+  where en(b) - en(a) > 0.3 and charge(a) <= 0 and charge(b) >= 0 and not vacant(a)
+  push  pi(a,b) -> lp(b)
+  note  "polar π system"
+}
+rule "back-donation to a third-row cation (S⁺–O⁻ ⇄ S=O, ylides)" in resonance {
+  match d-c
+  where lone_pairs(d) > 0 and charge(d) < 0 and charge(c) > 0 and period(c) >= 3
+  push  lp(d) -> bond(d,c)
+  note  "lone-pair donation"
+}
+rule "six-membered ring shift (Kekulé structures)" in resonance {
+  match a=b-c=d-e=f-a
+  push  pi(a,b) -> bond(b,c); pi(c,d) -> bond(d,e); pi(e,f) -> bond(f,a)
+  note  "ring shift"
+}
+rule "ten-electron perimeter shift (azulene, [10]annulenes)" in resonance {
+  match a=b-c=d-e=f-g=h-i=j-a
+  push  pi(a,b) -> bond(b,c); pi(c,d) -> bond(d,e); pi(e,f) -> bond(f,g); pi(g,h) -> bond(h,i); pi(i,j) -> bond(j,a)
+  note  "ring shift"
+}
+rule "fourteen-electron perimeter shift (anthracene, phenanthrene)" in resonance {
+  match a=b-c=d-e=f-g=h-i=j-k=l-n=o-a
+  push  pi(a,b) -> bond(b,c); pi(c,d) -> bond(d,e); pi(e,f) -> bond(f,g); pi(g,h) -> bond(h,i); pi(i,j) -> bond(j,k); pi(k,l) -> bond(l,n); pi(n,o) -> bond(o,a)
+  note  "ring shift"
+}
+rule "1,3-dipolar / cumulene shift (azides, diazo, nitrile oxides)" in resonance {
+  match a=b[+1]=c[-1]
+  where lone_pairs(c) > 0
+  push  lp(c) -> bond(b,c); pi(a,b) -> lp(a)
+  note  "1,3-dipolar shift"
+}
+rule "allylic radical shift" in resonance {
+  match a:b~c
+  where radical(c) > 0 and conjugating(c)
+  push  radical(c) ~> bond(b,c); pi(a,b) ~> bond(b,c); pi(a,b) ~> radical(a)
+  note  "allylic shift (single-electron arrows)"
+}
+rule "three-electron bond: lone pair ⇄ radical on the more electronegative atom" in resonance {
+  match d~c
+  where lone_pairs(d) > 0 and radical(c) > 0 and en(c) >= en(d)
+  push  lp(d) ~> radical(c)
+  note  "single-electron shift"
+}
+
+// Structures the search discards outright.
+constraint "like charges on neighbouring atoms" { set: "resonance", reject: fn(m) => any(b in bonds(m) where charge(b.a) * charge(b.b) > 0) }
+
+// Qualitative ranking: weighted criteria, most important first. Scores are only used to order contributors.
+rank resonance {
+  criterion "complete valence shells"                         weight 100 = 0 - count(a in atoms(m) where incomplete(a))
+  criterion "fewer and smaller formal charges"                weight 30  = 0 - sum(a in atoms(m) : charge(a) * charge(a))
+  criterion "ring conjugation kept (aromatic sextets)"        weight 12  = aromatic_rings(m)
+  criterion "charge placed by electronegativity"              weight 10  = sum(a in atoms(m) where charge(a) != 0 : (0 - charge(a)) * (en(a) - 2.55))
+  criterion "substitution of the charged / radical carbon"    weight 4   = sum(a in atoms(m) where element(a) == "C" and (charge(a) > 0 or radical(a) > 0) : carbon_degree(a)) - sum(a in atoms(m) where element(a) == "C" and charge(a) < 0 : carbon_degree(a))
+}

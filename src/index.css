@@ -1,0 +1,38 @@
+/* The original Chem3D stylesheet lives in its own low-priority layer so the labs' utilities can override
+   its global element rules; Tailwind's preflight is deliberately not loaded so the original screens look unchanged. */
+@layer legacy, theme, base, components, utilities;
+@import "./legacy/legacy.css" layer(legacy);
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@layer base {
+  .lab-root {
+    font: 15px Inter, system-ui, sans-serif;
+    color: var(--text);
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .lab-root h1, .lab-root h2, .lab-root h3 { font-family: 'Space Grotesk', Inter, sans-serif; margin: 0; }
+  .lab-root p { margin: 0; }
+  .lab-root ul { margin: 0; padding: 0; list-style: none; }
+  .lab-root table { margin: 0; width: 100%; table-layout: auto; }
+  .lab-root td, .lab-root th { word-break: break-word; vertical-align: top; }
+  .lab-root input[type=text], .lab-root select, .lab-root textarea { font: 14px 'JetBrains Mono', ui-monospace, monospace; }
+  @media (max-width: 639px) {
+    .lab-root input[type=text], .lab-root select, .lab-root textarea {
+      font-size: 16px;
+    }
+  }
+  .lab-root .grid { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+  .lab-root select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; min-height: 40px; max-width: 100%; }
+  .lab-root button:focus-visible, .lab-root input:focus-visible, .lab-root select:focus-visible, .lab-root textarea:focus-visible, .mc:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  .lab-root button:disabled { opacity: .5; cursor: default; }
+  .lab-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .lab-scroll { scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; }
+  .lab-scroll::-webkit-scrollbar { display: none; }
+  .lab-head { position: relative; z-index: 1; padding: 30px 18px 10px; }
+  .lab-head h2 { font: 700 20px 'Space Grotesk', Inter, sans-serif; margin: 0; }
+  .lab-head p { margin: 4px 0 0; font-size: 13px; color: var(--text2); }
+  .mc.lab { min-height: 132px; }
+}

@@ -1,0 +1,212 @@
+// Electron effects: comparison contexts and their reference scales.
+module effects
+use core
+
+context "carbocations" { order: 1, analyzer: "carbocation", title: "Carbocation stability", direction: "most stable first",
+  scale: "qualitative stabilisation score (model units, roughly kcal/mol of gas-phase hydride-ion affinity relative to CH3+)" }
+context "acids" { order: 2, analyzer: "acid", title: "Brønsted acidity", direction: "strongest acid first", scale: "approximate aqueous pKa (25 °C)" }
+context "bases" { order: 3, analyzer: "base", title: "Brønsted basicity", direction: "strongest base first", scale: "approximate aqueous pKaH (pKa of the conjugate acid)" }
+context "arenes" { order: 4, analyzer: "arene", title: "Substituted benzenes (electrophilic aromatic substitution)", direction: "most electron-rich ring first", scale: "Brown–Okamoto para σ+ substituent constant" }
+
+// Additive carbocation model. `value` is the stabilisation contributed by one such feature on the cationic carbon.
+table cation_model(feature, effect, value, text) {
+  "alkyl",        "hyperconjugation", 39,  "alkyl group: C–H / C–C hyperconjugation (and +I)"
+  "cyclopropyl",  "hyperconjugation", 60,  "cyclopropyl group: bent C–C bonds overlap the empty p orbital"
+  "vinyl",        "resonance",        56,  "adjacent C=C: allylic delocalisation"
+  "alkynyl",      "resonance",        41,  "adjacent C≡C: propargylic delocalisation"
+  "aryl",         "resonance",        74,  "adjacent aromatic ring: benzylic delocalisation"
+  "donor_N",      "resonance",        94,  "nitrogen lone pair donation (iminium form, every atom keeps an octet)"
+  "donor_O",      "resonance",        69,  "oxygen lone pair donation (oxocarbenium form)"
+  "donor_S",      "resonance",        62,  "sulfur lone pair donation"
+  "donor_F",      "resonance",        20,  "fluorine lone pair donation (offset by strong −I)"
+  "donor_Cl",     "resonance",        28,  "chlorine lone pair donation (3p–2p overlap)"
+  "donor_Br",     "resonance",        30,  "bromine lone pair donation"
+  "donor_I",      "resonance",        32,  "iodine lone pair donation"
+  "aromatic",     "resonance",        25,  "cyclic 4n+2 π system: aromatic cation"
+  "antiaromatic", "resonance",        -60, "cyclic 4n π system: antiaromatic cation"
+  "sp_centre",    "hybridization",    -15, "cationic carbon is sp-hybridised (vinyl-type cation: more s character holds electrons tighter)"
+  "aryl_centre",  "hybridization",    -45, "empty orbital is an sp² orbital in the ring plane: no overlap with the π system"
+  "acceptor",     "inductive",        -35, "adjacent C=O / C≡N / NO2: electron-withdrawing group next to the positive carbon"
+  "pull_per_en",  "inductive",        -12, "electronegative atom two bonds away (−I)"
+  "bridgehead",   "steric",           -35, "bridgehead carbon cannot become planar (geometric constraint)"
+  "crowding",     "steric",           -6,  "three aryl groups twist out of plane: steric inhibition of resonance"
+}
+let cation_saturation = [1, 0.6, 0.45]     // 2nd and 3rd substituents stabilise less than the first
+
+// Approximate gas-phase hydride-ion affinities (kcal/mol): lower = more stable cation.
+table hydride_affinity(name, cation, hia) {
+  "methyl", "[CH3+]", 312
+  "vinyl", "C=[CH+]", 287
+  "ethyl", "C[CH2+]", 273
+  "allyl", "[CH2+]C=C", 256
+  "isopropyl", "C[CH+]C", 249
+  "benzyl", "[CH2+]c1ccccc1", 238
+  "tert-butyl", "C[C+](C)C", 231
+}
+
+// One table serves both acid and base comparisons: pKa of `acid` = pKaH of `base`.
+table acid_base(name, acid, base, pKa) {
+  "hydroiodic acid", "I", "[I-]", -10
+  "hydrobromic acid", "Br", "[Br-]", -9
+  "hydrochloric acid", "Cl", "[Cl-]", -6.3
+  "sulfuric acid", "OS(O)(=O)=O", "OS([O-])(=O)=O", -3
+  "p-toluenesulfonic acid", "Cc1ccc(cc1)S(O)(=O)=O", "Cc1ccc(cc1)S([O-])(=O)=O", -2.8
+  "methanesulfonic acid", "CS(O)(=O)=O", "CS([O-])(=O)=O", -1.9
+  "hydronium", "[OH3+]", "O", -1.7
+  "nitric acid", "O[N+]([O-])=O", "[O-][N+]([O-])=O", -1.4
+  "trifluoroacetic acid", "OC(=O)C(F)(F)F", "[O-]C(=O)C(F)(F)F", 0.23
+  "picric acid", "Oc1c(cc(cc1[N+]([O-])=O)[N+]([O-])=O)[N+]([O-])=O", "[O-]c1c(cc(cc1[N+]([O-])=O)[N+]([O-])=O)[N+]([O-])=O", 0.38
+  "trichloroacetic acid", "OC(=O)C(Cl)(Cl)Cl", "[O-]C(=O)C(Cl)(Cl)Cl", 0.66
+  "oxalic acid", "OC(=O)C(O)=O", "OC(=O)C([O-])=O", 1.25
+  "dichloroacetic acid", "OC(=O)C(Cl)Cl", "[O-]C(=O)C(Cl)Cl", 1.35
+  "phosphoric acid", "OP(O)(O)=O", "OP(O)([O-])=O", 2.15
+  "fluoroacetic acid", "OC(=O)CF", "[O-]C(=O)CF", 2.59
+  "chloroacetic acid", "OC(=O)CCl", "[O-]C(=O)CCl", 2.86
+  "bromoacetic acid", "OC(=O)CBr", "[O-]C(=O)CBr", 2.90
+  "salicylic acid", "OC(=O)c1ccccc1O", "[O-]C(=O)c1ccccc1O", 2.97
+  "hydrofluoric acid", "F", "[F-]", 3.17
+  "iodoacetic acid", "OC(=O)CI", "[O-]C(=O)CI", 3.18
+  "p-nitrobenzoic acid", "OC(=O)c1ccc(cc1)[N+]([O-])=O", "[O-]C(=O)c1ccc(cc1)[N+]([O-])=O", 3.44
+  "formic acid", "OC=O", "[O-]C=O", 3.75
+  "lactic acid", "CC(O)C(O)=O", "CC(O)C([O-])=O", 3.86
+  "p-chlorobenzoic acid", "OC(=O)c1ccc(Cl)cc1", "[O-]C(=O)c1ccc(Cl)cc1", 3.98
+  "2,4-dinitrophenol", "Oc1ccc(cc1[N+]([O-])=O)[N+]([O-])=O", "[O-]c1ccc(cc1[N+]([O-])=O)[N+]([O-])=O", 4.09
+  "benzoic acid", "OC(=O)c1ccccc1", "[O-]C(=O)c1ccccc1", 4.20
+  "acrylic acid", "OC(=O)C=C", "[O-]C(=O)C=C", 4.25
+  "p-toluic acid", "Cc1ccc(cc1)C(O)=O", "Cc1ccc(cc1)C([O-])=O", 4.37
+  "p-methoxybenzoic acid", "COc1ccc(cc1)C(O)=O", "COc1ccc(cc1)C([O-])=O", 4.47
+  "acetic acid", "CC(O)=O", "CC([O-])=O", 4.76
+  "butanoic acid", "CCCC(O)=O", "CCCC([O-])=O", 4.82
+  "propanoic acid", "CCC(O)=O", "CCC([O-])=O", 4.87
+  "pivalic acid", "CC(C)(C)C(O)=O", "CC(C)(C)C([O-])=O", 5.03
+  "carbonic acid", "OC(O)=O", "OC([O-])=O", 6.35
+  "thiophenol", "Sc1ccccc1", "[S-]c1ccccc1", 6.6
+  "hydrogen sulfide", "S", "[SH-]", 7.0
+  "p-nitrophenol", "Oc1ccc(cc1)[N+]([O-])=O", "[O-]c1ccc(cc1)[N+]([O-])=O", 7.15
+  "o-nitrobenzoic acid", "OC(=O)c1ccccc1[N+]([O-])=O", "[O-]C(=O)c1ccccc1[N+]([O-])=O", 2.17
+  "3,4-dinitrobenzoic acid", "OC(=O)c1ccc(c(c1)[N+]([O-])=O)[N+]([O-])=O", "[O-]C(=O)c1ccc(c(c1)[N+]([O-])=O)[N+]([O-])=O", 2.82
+  "3,5-dinitrobenzoic acid", "OC(=O)c1cc(cc(c1)[N+]([O-])=O)[N+]([O-])=O", "[O-]C(=O)c1cc(cc(c1)[N+]([O-])=O)[N+]([O-])=O", 2.82
+  "o-chlorobenzoic acid", "OC(=O)c1ccccc1Cl", "[O-]C(=O)c1ccccc1Cl", 2.94
+  "m-nitrobenzoic acid", "OC(=O)c1cccc(c1)[N+]([O-])=O", "[O-]C(=O)c1cccc(c1)[N+]([O-])=O", 3.47
+  "m-chlorobenzoic acid", "OC(=O)c1cccc(c1)Cl", "[O-]C(=O)c1cccc(c1)Cl", 3.83
+  "o-toluic acid", "Cc1ccccc1C(O)=O", "Cc1ccccc1C([O-])=O", 3.91
+  "o-methoxybenzoic acid", "COc1ccccc1C(O)=O", "COc1ccccc1C([O-])=O", 4.09
+  "m-methoxybenzoic acid", "COc1cccc(c1)C(O)=O", "COc1cccc(c1)C([O-])=O", 4.09
+  "m-toluic acid", "Cc1cccc(c1)C(O)=O", "Cc1cccc(c1)C([O-])=O", 4.27
+  "o-nitrophenol", "Oc1ccccc1[N+]([O-])=O", "[O-]c1ccccc1[N+]([O-])=O", 7.23
+  "o-chlorophenol", "Oc1ccccc1Cl", "[O-]c1ccccc1Cl", 8.56
+  "m-chlorophenol", "Oc1cccc(c1)Cl", "[O-]c1cccc(c1)Cl", 9.12
+  "m-methoxyphenol", "COc1cccc(c1)O", "COc1cccc(c1)[O-]", 9.65
+  "o-methoxyphenol", "COc1ccccc1O", "COc1ccccc1[O-]", 9.98
+  "m-cresol", "Cc1cccc(c1)O", "Cc1cccc(c1)[O-]", 10.09
+  "o-cresol", "Cc1ccccc1O", "Cc1ccccc1[O-]", 10.29
+  "phthalimide", "O=C1NC(=O)c2ccccc12", "O=C1[N-]C(=O)c2ccccc12", 8.3
+  "m-nitrophenol", "Oc1cccc(c1)[N+]([O-])=O", "[O-]c1cccc(c1)[N+]([O-])=O", 8.36
+  "acetylacetone", "CC(=O)CC(C)=O", "CC(=O)[CH-]C(C)=O", 8.9
+  "hydrogen cyanide", "C#N", "[C-]#N", 9.21
+  "p-chlorophenol", "Oc1ccc(Cl)cc1", "[O-]c1ccc(Cl)cc1", 9.41
+  "succinimide", "O=C1CCC(=O)N1", "O=C1CCC(=O)[N-]1", 9.6
+  "phenol", "Oc1ccccc1", "[O-]c1ccccc1", 9.99
+  "nitromethane", "C[N+]([O-])=O", "[CH2-][N+]([O-])=O", 10.2
+  "p-methoxyphenol", "COc1ccc(O)cc1", "COc1ccc([O-])cc1", 10.21
+  "p-cresol", "Cc1ccc(O)cc1", "Cc1ccc([O-])cc1", 10.26
+  "methanethiol", "CS", "C[S-]", 10.3
+  "ethanethiol", "CCS", "CC[S-]", 10.6
+  "ethyl acetoacetate", "CCOC(=O)CC(C)=O", "CCOC(=O)[CH-]C(C)=O", 10.7
+  "malononitrile", "N#CCC#N", "N#C[CH-]C#N", 11.2
+  "hydrogen peroxide", "OO", "O[O-]", 11.6
+  "2,2,2-trifluoroethanol", "OCC(F)(F)F", "[O-]CC(F)(F)F", 12.4
+  "diethyl malonate", "CCOC(=O)CC(=O)OCC", "CCOC(=O)[CH-]C(=O)OCC", 13
+  "imidazole (N–H)", "c1c[nH]cn1", "c1c[n-]cn1", 14.5
+  "acetamide (N–H)", "CC(N)=O", "CC([NH-])=O", 15.1
+  "methanol", "CO", "C[O-]", 15.5
+  "water", "O", "[OH-]", 15.7
+  "ethanol", "CCO", "CC[O-]", 15.9
+  "cyclopentadiene", "C1C=CC=C1", "[CH-]1C=CC=C1", 16
+  "acetaldehyde (α C–H)", "CC=O", "[CH2-]C=O", 16.7
+  "isopropanol", "CC(C)O", "CC(C)[O-]", 17.1
+  "pyrrole (N–H)", "c1cc[nH]c1", "c1cc[n-]c1", 17.5
+  "tert-butanol", "CC(C)(C)O", "CC(C)(C)[O-]", 18
+  "acetone (α C–H)", "CC(C)=O", "[CH2-]C(C)=O", 19.3
+  "ethyl acetate (α C–H)", "CCOC(C)=O", "CCOC([CH2-])=O", 25
+  "acetylene", "C#C", "[C-]#C", 25
+  "acetonitrile (α C–H)", "CC#N", "[CH2-]C#N", 25
+  "hydrogen", "[H][H]", "[H-]", 35
+  "ammonia (N–H)", "N", "[NH2-]", 38
+  "toluene (benzylic C–H)", "Cc1ccccc1", "[CH2-]c1ccccc1", 41
+  "benzene", "c1ccccc1", "[c-]1ccccc1", 43
+  "propene (allylic C–H)", "CC=C", "[CH2-]C=C", 43
+  "ethylene", "C=C", "[CH-]=C", 44
+  "methane", "C", "[CH3-]", 48
+  "ethane", "CC", "C[CH2-]", 50
+  // conjugate acids of neutral bases
+  "protonated acetonitrile", "CC#[NH+]", "CC#N", -10
+  "protonated acetone", "CC(C)=[OH+]", "CC(C)=O", -7
+  "protonated pyrrole (at C2)", "C1C=CC=[NH+]1", "c1cc[nH]c1", -3.8
+  "protonated diethyl ether", "CC[OH+]CC", "CCOCC", -3.6
+  "protonated ethanol", "CC[OH2+]", "CCO", -2.4
+  "protonated acetamide (at O)", "CC(N)=[OH+]", "CC(N)=O", -0.5
+  "protonated urea (at O)", "NC(N)=[OH+]", "NC(N)=O", 0.1
+  "diphenylammonium", "[NH2+](c1ccccc1)c1ccccc1", "N(c1ccccc1)c1ccccc1", 0.79
+  "p-nitroanilinium", "[NH3+]c1ccc(cc1)[N+]([O-])=O", "Nc1ccc(cc1)[N+]([O-])=O", 1.0
+  "o-nitroanilinium", "[NH3+]c1ccccc1[N+]([O-])=O", "Nc1ccccc1[N+]([O-])=O", -0.26
+  "m-nitroanilinium", "[NH3+]c1cccc(c1)[N+]([O-])=O", "Nc1cccc(c1)[N+]([O-])=O", 2.46
+  "m-anisidinium", "COc1cccc(c1)[NH3+]", "COc1cccc(c1)N", 4.23
+  "o-toluidinium", "Cc1ccccc1[NH3+]", "Cc1ccccc1N", 4.44
+  "o-anisidinium", "COc1ccccc1[NH3+]", "COc1ccccc1N", 4.52
+  "m-toluidinium", "Cc1cccc(c1)[NH3+]", "Cc1cccc(c1)N", 4.73
+  "p-chloroanilinium", "[NH3+]c1ccc(Cl)cc1", "Nc1ccc(Cl)cc1", 3.98
+  "anilinium", "[NH3+]c1ccccc1", "Nc1ccccc1", 4.63
+  "N-methylanilinium", "C[NH2+]c1ccccc1", "CNc1ccccc1", 4.85
+  "N,N-dimethylanilinium", "C[NH+](C)c1ccccc1", "CN(C)c1ccccc1", 5.07
+  "p-toluidinium", "Cc1ccc([NH3+])cc1", "Cc1ccc(N)cc1", 5.08
+  "pyridinium", "c1cc[nH+]cc1", "c1ccncc1", 5.23
+  "p-anisidinium", "COc1ccc([NH3+])cc1", "COc1ccc(N)cc1", 5.34
+  "hydroxylammonium", "[NH3+]O", "NO", 5.96
+  "4-methylpyridinium", "Cc1cc[nH+]cc1", "Cc1ccncc1", 5.98
+  "imidazolium", "c1c[nH]c[nH+]1", "c1c[nH]cn1", 6.95
+  "aziridinium", "C1C[NH2+]1", "C1CN1", 7.98
+  "hydrazinium", "[NH3+]N", "NN", 8.1
+  "morpholinium", "C1COCC[NH2+]1", "C1COCCN1", 8.36
+  "ammonium", "[NH4+]", "N", 9.25
+  "benzylammonium", "[NH3+]Cc1ccccc1", "NCc1ccccc1", 9.33
+  "4-dimethylaminopyridinium", "CN(C)c1cc[nH+]cc1", "CN(C)c1ccncc1", 9.6
+  "trimethylammonium", "C[NH+](C)C", "CN(C)C", 9.80
+  "methylammonium", "C[NH3+]", "CN", 10.64
+  "cyclohexylammonium", "[NH3+]C1CCCCC1", "NC1CCCCC1", 10.64
+  "ethylammonium", "CC[NH3+]", "CCN", 10.67
+  "tert-butylammonium", "CC(C)(C)[NH3+]", "CC(C)(C)N", 10.68
+  "dimethylammonium", "C[NH2+]C", "CNC", 10.73
+  "triethylammonium", "CC[NH+](CC)CC", "CCN(CC)CC", 10.75
+  "diethylammonium", "CC[NH2+]CC", "CCNCC", 10.98
+  "quinuclidinium", "C1C[NH+]2CCC1CC2", "C1CN2CCC1CC2", 11.0
+  "piperidinium", "C1CC[NH2+]CC1", "C1CCNCC1", 11.12
+  "pyrrolidinium", "C1CC[NH2+]C1", "C1CCNC1", 11.27
+  "guanidinium", "NC(N)=[NH2+]", "NC(N)=N", 13.6
+}
+
+// Monosubstituted benzenes C6H5–X with the para σ+ constant of X and the effects behind it.
+table arene_substituents(group, arene, sigma, resonance, inductive, other, directing) {
+  "N(CH3)2", "CN(C)c1ccccc1", -1.70, "+M, strong: nitrogen lone pair delocalises into the ring", "−I, weak", "", "ortho/para"
+  "NH2", "Nc1ccccc1", -1.30, "+M, strong: nitrogen lone pair delocalises into the ring", "−I, weak", "", "ortho/para"
+  "OH", "Oc1ccccc1", -0.92, "+M, strong: oxygen lone pair delocalises into the ring", "−I", "", "ortho/para"
+  "OCH3", "COc1ccccc1", -0.78, "+M, strong: oxygen lone pair delocalises into the ring", "−I", "", "ortho/para"
+  "NHCOCH3", "CC(=O)Nc1ccccc1", -0.60, "+M, moderate: the lone pair is shared with the C=O (cross-conjugation)", "−I", "", "ortho/para"
+  "SCH3", "CSc1ccccc1", -0.60, "+M, moderate: 3p–2p overlap", "−I, weak", "", "ortho/para"
+  "CH3", "Cc1ccccc1", -0.31, "none: no lone pair or π bond on the attached atom", "+I, weak", "hyperconjugation: three C–H bonds", "ortho/para"
+  "C2H5", "CCc1ccccc1", -0.30, "none", "+I, weak", "hyperconjugation: two C–H bonds and one C–C bond", "ortho/para"
+  "CH(CH3)2", "CC(C)c1ccccc1", -0.28, "none", "+I, weak", "hyperconjugation: one C–H and two C–C bonds; branching: bulk begins to hinder ortho attack", "ortho/para (para favoured)"
+  "C(CH3)3", "CC(C)(C)c1ccccc1", -0.26, "none", "+I, weak", "hyperconjugation: C–C bonds only; steric: ortho positions are shielded", "para"
+  "C6H5", "c1ccc(cc1)-c1ccccc1", -0.18, "+M, weak: the second ring is twisted", "−I, weak", "hybridization: sp² carbon is slightly electron-withdrawing; steric: twist limits overlap", "ortho/para"
+  "F", "Fc1ccccc1", -0.07, "+M: 2p–2p overlap nearly cancels the −I effect at para", "−I, strong", "", "ortho/para (slightly deactivating overall)"
+  "H", "c1ccccc1", 0, "reference", "reference", "", "—"
+  "Cl", "Clc1ccccc1", 0.11, "+M, weak: 3p–2p overlap", "−I, strong", "", "ortho/para (deactivating)"
+  "I", "Ic1ccccc1", 0.14, "+M, very weak: 5p–2p overlap", "−I", "", "ortho/para (deactivating)"
+  "Br", "Brc1ccccc1", 0.15, "+M, weak: 4p–2p overlap", "−I, strong", "", "ortho/para (deactivating)"
+  "COOH", "OC(=O)c1ccccc1", 0.42, "−M: the C=O withdraws π density", "−I", "", "meta"
+  "COOCH3", "COC(=O)c1ccccc1", 0.49, "−M: the C=O withdraws π density", "−I", "", "meta"
+  "COCH3", "CC(=O)c1ccccc1", 0.50, "−M: the C=O withdraws π density", "−I", "", "meta"
+  "CF3", "FC(F)(F)c1ccccc1", 0.61, "none: no π bond or lone pair on the attached carbon", "−I, strong: three C–F dipoles", "", "meta"
+  "CN", "N#Cc1ccccc1", 0.66, "−M: the C≡N withdraws π density", "−I, strong", "hybridization: the attached carbon is sp (50% s character)", "meta"
+  "NO2", "[O-][N+](=O)c1ccccc1", 0.79, "−M, strong", "−I, strong: positively charged nitrogen", "", "meta"
+}

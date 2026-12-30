@@ -1,0 +1,39 @@
+// Isomerism: search bounds, functional-class vocabulary and the relative isomer types.
+module isomers
+use core
+
+settings "isomers" { max_heavy_atoms: 10, max_structures: 1200, time_budget_ms: 4000, max_stereo_elements: 8 }
+
+// principal characteristic groups, most senior first (used for naming and for "functional-group isomer")
+table principal_groups(id, label, seniority) {
+  "acid", "carboxylic acid", 100
+  "ester", "ester", 95
+  "acyl_halide", "acyl halide", 92
+  "amide", "amide", 90
+  "nitrile", "nitrile", 85
+  "aldehyde", "aldehyde", 80
+  "ketone", "ketone", 75
+  "alcohol", "alcohol", 70
+  "enol", "enol", 69
+  "thiol", "thiol", 65
+  "amine", "amine", 60
+  "imine", "imine", 55
+  "peroxide", "peroxide", 52
+  "ether", "ether", 50
+  "sulfide", "sulfide", 48
+  "nitro", "nitro compound", 45
+  "alkyne", "alkyne", 30
+  "alkene", "alkene", 25
+  "halide", "halide", 20
+  "arene", "arene", 15
+  "alkane", "alkane", 0
+}
+
+table isomer_types(id, label, description) {
+  "same", "Selected molecule", "the structure everything else is compared with"
+  "ring", "Ring–chain isomers", "a different number of rings"
+  "functional", "Functional-group isomers", "same ring count, different principal functional group"
+  "skeleton", "Chain (skeletal) isomers", "same functional group, different carbon skeleton"
+  "metamer", "Metamers", "same functional group, carbons distributed differently around the heteroatom"
+  "position", "Position isomers", "same skeleton and group, attached at a different position"
+}
